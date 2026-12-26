@@ -1,0 +1,61 @@
+def encrypt_text (text, shift1, shift2
+""" 
+encrypts given text based on defined rules
+  Args:
+    text (str): The text to be encrypted
+    shift1 (int): The first integer for encryption
+    shift2 (int): The second integer for encryption
+
+  Returns:
+    str: The encrypted text
+"""
+
+  encrypted_text = ""
+# Creates an empty string, function will add each encrypted character to it from original text.
+  
+  for char in text:
+
+# check if character is lowercase and english text
+    if char.islower() and char.isascii():
+# convert letter into into position from 0 to 25 based on unicode point for lowercase
+      char_position = ord(char) - 97
+      
+# check if letter is a-n
+      if char_position < 14:
+        new_position = (char_position + shift1 * shift2) % 26
+
+      else:
+        new_position = (char_position - (shift1 + shift2)) % 26
+  
+# reverse ord(), converts numerical code point into character  
+      encrypted_text += chr(new_position + 97)
+
+# convert letter into position from 0 to 25 based on unicode point for uppercase
+    elif char.isupper() and char.isascii():
+      char_position = ord(char) - 65
+
+# check if letter is A-M
+      if char_position <13:
+        new_position = (char_position - shift1) % 26
+
+      else:
+        new_position = (char_position + shift2 ** 2) % 26
+
+      encrypted_text += chr(new_position + 65)
+
+    elif char in "0123456789":
+      digit_position = int(char)
+
+      new_position = (digit_position + shift1 - shift2) % 10
+
+      encrypted_text += str(new_position)
+
+# if the character is not a letter or a digit
+     else:
+       encrypted+text += chr
+
+# return the completed encrypted text
+  Return encrypted_text
+        
+
+      
