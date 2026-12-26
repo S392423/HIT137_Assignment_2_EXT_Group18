@@ -1,4 +1,4 @@
-def encrypt_text (text, shift1, shift2)
+def encrypt_text (text, shift1, shift2):
 """ 
 encrypts given text based on defined rules
   Args:
@@ -42,7 +42,8 @@ encrypts given text based on defined rules
         new_position = (char_position + shift2 ** 2) % 26
 
       encrypted_text += chr(new_position + 65)
-
+      
+# check if character is a digit
     elif char in "0123456789":
       digit_position = int(char)
 
@@ -52,10 +53,10 @@ encrypts given text based on defined rules
 
 # if the character is not a letter or a digit
      else:
-       encrypted+text += chr
+       encrypted_text += char
 
 # return the completed encrypted text
-  Return encrypted_text
+  return encrypted_text
         
 
       
