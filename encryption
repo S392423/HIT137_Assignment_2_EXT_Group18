@@ -1,4 +1,4 @@
-def encrypt_text (text, shift1, shift2
+def encrypt_text (text, shift1, shift2)
 """ 
 encrypts given text based on defined rules
   Args:
@@ -15,19 +15,19 @@ encrypts given text based on defined rules
   
   for char in text:
 
-# check if character is lowercase and english text
+# check if character is lowercase and english letter
     if char.islower() and char.isascii():
 # convert letter into into position from 0 to 25 based on unicode point for lowercase
       char_position = ord(char) - 97
       
-# check if letter is a-n
+# check if letter is in a-n range
       if char_position < 14:
-        new_position = (char_position + shift1 * shift2) % 26
+        new_position = (char_position + shift1 * shift2) % 26 # keeps result within 0-25 allowing wrap around of alphabet
 
       else:
         new_position = (char_position - (shift1 + shift2)) % 26
   
-# reverse ord(), converts numerical code point into character  
+# reverse ord function, converts numerical code point into character  
       encrypted_text += chr(new_position + 97)
 
 # convert letter into position from 0 to 25 based on unicode point for uppercase
