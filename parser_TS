@@ -1,1 +1,84 @@
+from pathlib import Path
 
+def evaluate_file(input_path: str) -> list[dict]:
+    """ 
+    This is an evaluater
+
+    E: expression
+    T: Term
+    F: Factor
+
+    number literal: one or more digits, optionally followed by a single . and one or more digits {digit}|.|{digit}
+
+
+    Args:
+        input_path (str): path to input file
+    Returns:
+        list: list containing dictionary elements
+    """
+    with open(input_path, "r") as input:
+        for line in input:
+            print(line)
+            tokens = _tokenize(line)
+            node = 0
+            result = _parseE(tokens, node)
+            print(result)
+
+    with open("output.txt", "w") as output:
+        output.write("")
+
+ 
+
+def _tokenize(expression):
+    """Return a list of (type, value) tokens from an arithmetic expression"""
+    tokens = []
+    for i in range(len(expression)):
+
+        if expression[i] in "0123456789":
+            try:
+                if expression[i-1] in "0123456789":
+                    tokens[-1] = ('NUM',expression[i-1]+expression[i])
+                else:
+                    tokens.append(('NUM',expression[i]))
+            except:
+                tokens.append(('NUM',expression[i]))
+        elif expression[i] in "+-*/^":
+            tokens.append(('OP', expression[i]))
+        elif expression[i] in "(":
+            tokens.append(('LPAREN'))
+        elif expression[i] in ")":
+            tokens.append(('RPAREN'))
+        elif expression[i] in "\n":
+            tokens.append("END")
+        elif expression[i] == " ":
+            pass
+        else:
+            tokens.append("ERROR")
+    
+    print(tokens)
+    return(tokens)
+
+def _parseE(tokens, node):
+    print(tokens)
+    print(node)
+    if tokens[0][0] == 'NUM' or tokens[0][0] == 'LPAREN':
+        node = _parseF(tokens[0])
+        tokens.pop()
+        if len(tokens) == 0:
+                print("success")
+                return node
+        _parseE(tokens, node)
+    elif tokens[0][0] == 'OP':
+        pass
+    else:
+        pass
+    
+
+def _parseF(tok):
+    return tok[1]
+
+
+
+
+input_file_path = Path(__file__).parent / "sample_input.txt"
+evaluate_file(input_file_path)
