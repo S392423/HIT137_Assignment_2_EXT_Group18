@@ -18,11 +18,12 @@ def evaluate_file(input_path: str) -> list[dict]:
     """
     with open(input_path, "r") as input:
         for line in input:
+            line = "2+2+3"
             print(line)
             tokens = _tokenize(line)
             node = 0
             result = _parseE(tokens, node)
-            print(result)
+            print("The result is " + str(result))
 
     with open("output.txt", "w") as output:
         output.write("")
@@ -61,24 +62,77 @@ def _tokenize(expression):
 def _parseE(tokens, node):
     print(tokens)
     print(node)
-    if tokens[0][0] == 'NUM' or tokens[0][0] == 'LPAREN':
-        node = _parseF(tokens[0])
-        tokens.pop()
-        if len(tokens) == 0:
-                print("success")
-                return node
-        _parseE(tokens, node)
-    elif tokens[0][0] == 'OP':
-        pass
-    else:
-        pass
+    node, tokens = _parseT(tokens)
+    print("tokens in parse T after parse T is ")
+    print(tokens)
+    node += _parseEstar(tokens)
+    return node
+    
+    # if term[0] == 'NUM' or term[0] == 'LPAREN':
+    #     node = _parseF(tokens[0], tokens[1:])
+    #     tokens.pop(0)
+    #     if len(tokens) == 0:
+    #             print("success")
+    #             return node
+    #     _parseE(tokens, node)
+    # elif tokens[0][0] == 'OP':
+    #     pass
+    # else:
+    #     pass
     
 
-def _parseF(tok):
-    return tok[1]
+def _parseF(tokens):
+    print("entering parse F")
+    if tokens[0][0] == "LPAREN":
+        node = 0
+        tokens = tokens[1:]
+        node = _parseE(tokens, node)
+        if tokens[0][0] == "RPAREN":
+            return node, tokens
+        else:
+            print("Error 1")
+    elif tokens[0][0] == "NUM":
+        print("Number in parse F is " + tokens[0][1])
+        return int(tokens[0][1]), tokens[1:]
+    else:
+        print("Error 2")
+        
 
+def _parseT(tokens):
+    print("entering parse T")
+    node, tokens = _parseF(tokens)
+    print("tokens in parse T after parse F is ")
+    print(tokens)
+    number = _parseTstar(tokens)
+    return node, tokens
 
+def _parseTstar(tokens):
+    print("entering parse T star")
+    try:
+        if tokens[0][1] == "*" or tokens[0][1] == "/":
+            ops = tokens[0][0]
+            tokens = tokens[1:]
+            node, tokens = _parseF(tokens)
+            _parseTstar(tokens)
+        else:
+            print("T star returned nothing")
+            return
+    except:
+        print("T star returned nothing because end of line")
+        return
+
+def _parseEstar(tokens):
+    print("entering parse E star")
+    if tokens[0][1] == '+':
+            tokens = tokens[1:]
+            number, tokens = _parseT(tokens)
+            print("E star returning number " + str(number))
+            return number
+    else:
+        return 0
+    
 
 
 input_file_path = Path(__file__).parent / "sample_input.txt"
+
 evaluate_file(input_file_path)
