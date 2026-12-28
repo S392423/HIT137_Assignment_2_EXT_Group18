@@ -18,7 +18,7 @@ def evaluate_file(input_path: str) -> list[dict]:
     """
     with open(input_path, "r") as input:
         for line in input:
-            line = "10+10*3+10+10*4+10+10*2-100"
+            line = "10+10"
             print(line)
             tokens = _tokenize(line)
             node = 0
@@ -85,14 +85,41 @@ def _parseE(tokens, node):
 
 def _parseF(tokens, node):
     print("entering parse F")
-    if tokens[0][0] == "LPAREN":
-        node = 0
-        tokens = tokens[1:]
-        node = _parseE(tokens, node)
-        if tokens[0][0] == "RPAREN":
-            return node, tokens
-        else:
-            print("Error 1")
+    print("current token is: "+ tokens[0][0])
+    
+    if tokens[0] == "LPAREN":
+        sub_tokens = []
+        try:
+            tokens.pop(0) #remove LPAREN
+            max_loop_number = len(tokens)
+            parenthesis_counter = 0
+            for j in range(max_loop_number):
+                if tokens[0] != "RPAREN":
+                    if tokens[0] == 'LPAREN':
+                        parenthesis_counter += 1
+                    sub_tokens.append(tokens[0]) #append token and remove from tokens list
+                    tokens.pop(0)
+                    print("Building paranthesis. Residual token sequence is:")
+                    print(tokens)
+                elif tokens[0] == "RPAREN" and parenthesis_counter > 0:
+                    sub_tokens.append(tokens[0]) #append token and remove from tokens list
+                    tokens.pop(0)
+                    parenthesis_counter -= 1
+                    print("Building paranthesis. Residual token sequence is:")
+                    print(tokens)
+                elif tokens[0] == "RPAREN" and parenthesis_counter == 0:
+                    break           
+        except Exception as e: #this is if there is no ) in the term
+             print("Error 3")
+
+        number = 0
+        print("Paranthesis detected. Token sequence within parenthesis is: ")
+        print(sub_tokens)
+        print("Residual tokens are: ")
+        print(tokens)
+        number = _parseE(sub_tokens, number)
+        return tokens[1:], number
+
     elif tokens[0][0] == "NUM":
         print("Number in parse F is " + tokens[0][1])
         return tokens[1:], float(tokens[0][1])
