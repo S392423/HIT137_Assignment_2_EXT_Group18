@@ -18,7 +18,7 @@ def evaluate_file(input_path: str) -> list[dict]:
     """
     with open(input_path, "r") as input:
         for line in input:
-            line = "2+2+3"
+            line = "10+10*3+10+10*4+10+10*2-100"
             print(line)
             tokens = _tokenize(line)
             node = 0
@@ -38,7 +38,7 @@ def _tokenize(expression):
         if expression[i] in "0123456789":
             try:
                 if expression[i-1] in "0123456789":
-                    tokens[-1] = ('NUM',expression[i-1]+expression[i])
+                    tokens[-1] = ('NUM',tokens[-1][1]+expression[i])
                 else:
                     tokens.append(('NUM',expression[i]))
             except:
@@ -60,12 +60,14 @@ def _tokenize(expression):
     return(tokens)
 
 def _parseE(tokens, node):
+    print("Entering parse E. Tokens are the following.")
     print(tokens)
+    print("Node at beginning of parseE is: ")
     print(node)
-    node, tokens = _parseT(tokens)
-    print("tokens in parse T after parse T is ")
+    tokens, node = _parseT(tokens, node)
+    print("tokens in parse E after parse T is ")
     print(tokens)
-    node += _parseEstar(tokens)
+    tokens, node = _parseEstar(tokens, node)
     return node
     
     # if term[0] == 'NUM' or term[0] == 'LPAREN':
@@ -81,7 +83,7 @@ def _parseE(tokens, node):
     #     pass
     
 
-def _parseF(tokens):
+def _parseF(tokens, node):
     print("entering parse F")
     if tokens[0][0] == "LPAREN":
         node = 0
@@ -93,43 +95,61 @@ def _parseF(tokens):
             print("Error 1")
     elif tokens[0][0] == "NUM":
         print("Number in parse F is " + tokens[0][1])
-        return int(tokens[0][1]), tokens[1:]
+        return tokens[1:], float(tokens[0][1])
     else:
         print("Error 2")
         
 
-def _parseT(tokens):
+def _parseT(tokens: list, node: float):
     print("entering parse T")
-    node, tokens = _parseF(tokens)
+    tokens, node = _parseF(tokens, node)
     print("tokens in parse T after parse F is ")
     print(tokens)
-    number = _parseTstar(tokens)
-    return node, tokens
+    tokens, node = _parseTstar(tokens, node)
+    return tokens, node
 
-def _parseTstar(tokens):
+def _parseTstar(tokens, node):
     print("entering parse T star")
     try:
-        if tokens[0][1] == "*" or tokens[0][1] == "/":
+        if tokens[0][1] == "*":
             ops = tokens[0][0]
             tokens = tokens[1:]
-            node, tokens = _parseF(tokens)
-            _parseTstar(tokens)
+            tokens, number = _parseF(tokens, node)
+            node = node*number
+            tokens, node = _parseTstar(tokens, node)
+            return tokens, node
+        elif tokens[0][1] == "/":
+            pass
         else:
             print("T star returned nothing")
-            return
-    except:
+            return tokens, node
+    except Exception as e:
+        print(e)
         print("T star returned nothing because end of line")
-        return
+        return tokens, node
 
-def _parseEstar(tokens):
+def _parseEstar(tokens, node):
     print("entering parse E star")
-    if tokens[0][1] == '+':
-            tokens = tokens[1:]
-            number, tokens = _parseT(tokens)
-            print("E star returning number " + str(number))
-            return number
-    else:
-        return 0
+    try: 
+        if tokens[0][1] == '+':
+                tokens = tokens[1:]
+                tokens, number = _parseT(tokens, node)
+                node += number
+                print("E star returning number " + str(number))
+                tokens, node = _parseEstar(tokens, node)
+                return tokens, node
+        elif tokens[0][1] == '-':
+                        tokens = tokens[1:]
+                        tokens, number = _parseT(tokens, node)
+                        node -= number
+                        print("E star returning number " + str(number))
+                        tokens, node = _parseEstar(tokens, node)
+                        return tokens, node
+        else:
+            return tokens, node
+    except:
+            print("E star returned nothing because end of line")
+            return tokens, node
     
 
 
