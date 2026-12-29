@@ -35,9 +35,9 @@ def _tokenize(expression):
     tokens = []
     for i in range(len(expression)):
 
-        if expression[i] in "0123456789":
+        if expression[i] in "0123456789.":
             try:
-                if expression[i-1] in "0123456789":
+                if expression[i-1] in "0123456789.":
                     tokens[-1] = ('NUM',tokens[-1][1]+expression[i])
                 else:
                     tokens.append(('NUM',expression[i]))
@@ -69,18 +69,6 @@ def _parseE(tokens, node):
     print(tokens)
     tokens, node = _parseEstar(tokens, node)
     return node
-    
-    # if term[0] == 'NUM' or term[0] == 'LPAREN':
-    #     node = _parseF(tokens[0], tokens[1:])
-    #     tokens.pop(0)
-    #     if len(tokens) == 0:
-    #             print("success")
-    #             return node
-    #     _parseE(tokens, node)
-    # elif tokens[0][0] == 'OP':
-    #     pass
-    # else:
-    #     pass
     
 
 def _parseF(tokens, node):
