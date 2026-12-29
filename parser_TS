@@ -18,7 +18,7 @@ def evaluate_file(input_path: str) -> list[dict]:
     """
     with open(input_path, "r") as input:
         for line in input:
-            line = "10+10"
+            line = "-3*(-5-5+-5)"
             print(line)
             tokens = _tokenize(line)
             node = 0
@@ -69,7 +69,90 @@ def _parseE(tokens, node):
     print(tokens)
     tokens, node = _parseEstar(tokens, node)
     return node
-    
+
+def _parseEstar(tokens, node):
+    print("entering parse E star")
+    try: 
+        if tokens[0][1] == '+':
+            tokens = tokens[1:]
+            tokens, number = _parseT(tokens, node)
+            node += number
+            print("E star returning number " + str(number))
+            tokens, node = _parseEstar(tokens, node)
+            return tokens, node
+        elif tokens[0][1] == '-':
+            tokens = tokens[1:]
+            tokens, number = _parseT(tokens, node)
+            node -= number
+            print("E star returning number " + str(number))
+            tokens, node = _parseEstar(tokens, node)
+            return tokens, node
+        else:
+            return tokens, node
+    except:
+            print("E star returned nothing because end of line")
+            return tokens, node    
+
+def _parseT(tokens: list, node: float):
+    print("entering parse T")
+    tokens, node = _parseN(tokens, node)
+    print("tokens in parse T after parse N is ")
+    print(tokens)
+    tokens, node = _parseTstar(tokens, node)
+    return tokens, node
+
+def _parseTstar(tokens, node):
+    print("entering parse T star")
+    try:
+        if tokens[0][1] == "*":
+            ops = tokens[0][0]
+            tokens = tokens[1:]
+            tokens, number = _parseN(tokens, node)
+            node = node*number
+            tokens, node = _parseTstar(tokens, node)
+            return tokens, node
+        elif tokens[0][1] == "/":
+            ops = tokens[0][0]
+            tokens = tokens[1:]
+            tokens, number = _parseN(tokens, node)
+            node = node/number
+            tokens, node = _parseTstar(tokens, node)
+            return tokens, node
+        elif tokens[0][1] == "%":
+            ops = tokens[0][0]
+            tokens = tokens[1:]
+            tokens, number = _parseN(tokens, node)
+            node = node%number
+            tokens, node = _parseTstar(tokens, node)
+            return tokens, node
+        else:
+            print("T star returned nothing")
+            return tokens, node
+    except Exception as e:
+        print(e)
+        print("T star returned nothing because end of line")
+        return tokens, node
+
+def _parseN(tokens, node):
+    print("entering parse N")
+    unary_neg_multiplier = 1
+    try:
+        if tokens[0][1] == "-":
+            while tokens[0][1] == "-":
+                tokens = tokens[1:]
+                unary_neg_multiplier = -unary_neg_multiplier
+            tokens, number = _parseF(tokens, node)
+            node = number*unary_neg_multiplier
+            print("We found one or multiple unary - sign. Node is: "+ str(node))
+            return tokens, node
+        else:
+            print("N returned nothing")
+            tokens, node = _parseF(tokens, node)
+            return tokens, node
+    except Exception as e:
+        print(e)
+        print("N returned nothing because end of line")
+        return tokens, node
 
 def _parseF(tokens, node):
     print("entering parse F")
@@ -107,79 +190,11 @@ def _parseF(tokens, node):
         print(tokens)
         number = _parseE(sub_tokens, number)
         return tokens[1:], number
-
     elif tokens[0][0] == "NUM":
         print("Number in parse F is " + tokens[0][1])
         return tokens[1:], float(tokens[0][1])
     else:
         print("Error 2")
         
-
-def _parseT(tokens: list, node: float):
-    print("entering parse T")
-    tokens, node = _parseF(tokens, node)
-    print("tokens in parse T after parse F is ")
-    print(tokens)
-    tokens, node = _parseTstar(tokens, node)
-    return tokens, node
-
-def _parseTstar(tokens, node):
-    print("entering parse T star")
-    try:
-        if tokens[0][1] == "*":
-            ops = tokens[0][0]
-            tokens = tokens[1:]
-            tokens, number = _parseF(tokens, node)
-            node = node*number
-            tokens, node = _parseTstar(tokens, node)
-            return tokens, node
-        elif tokens[0][1] == "/":
-            ops = tokens[0][0]
-            tokens = tokens[1:]
-            tokens, number = _parseF(tokens, node)
-            node = node/number
-            tokens, node = _parseTstar(tokens, node)
-            return tokens, node
-        elif tokens[0][1] == "%":
-            ops = tokens[0][0]
-            tokens = tokens[1:]
-            tokens, number = _parseF(tokens, node)
-            node = node%number
-            tokens, node = _parseTstar(tokens, node)
-            return tokens, node
-        else:
-            print("T star returned nothing")
-            return tokens, node
-    except Exception as e:
-        print(e)
-        print("T star returned nothing because end of line")
-        return tokens, node
-
-def _parseEstar(tokens, node):
-    print("entering parse E star")
-    try: 
-        if tokens[0][1] == '+':
-            tokens = tokens[1:]
-            tokens, number = _parseT(tokens, node)
-            node += number
-            print("E star returning number " + str(number))
-            tokens, node = _parseEstar(tokens, node)
-            return tokens, node
-        elif tokens[0][1] == '-':
-            tokens = tokens[1:]
-            tokens, number = _parseT(tokens, node)
-            node -= number
-            print("E star returning number " + str(number))
-            tokens, node = _parseEstar(tokens, node)
-            return tokens, node
-        else:
-            return tokens, node
-    except:
-            print("E star returned nothing because end of line")
-            return tokens, node
-    
-
-
 input_file_path = Path(__file__).parent / "sample_input.txt"
-
 evaluate_file(input_file_path)
