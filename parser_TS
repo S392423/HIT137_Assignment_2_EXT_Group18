@@ -41,7 +41,7 @@ def _evaluate_line(line):
         return answer
     answer["tokens"] = _format_tokens(tokens)
 
-    result, tree = _parseE(_add_implicit_multiplication(tokens), 0)
+    result, tree = _parseE(_implicit_multiplication(tokens), 0)
     if "ERROR" in tree: #one bad part makes the whole tree an error
         return answer
     answer["tree"] = tree
@@ -87,7 +87,7 @@ def _is_valid_number(text):
     parts = text.split(".")
     return len(parts) <= 2 and "" not in parts #"3." splits into "3" and ""
 
-def _add_implicit_multiplication(tokens):
+def _implicit_multiplication(tokens):
     """Return a new token list with the hidden * added: 2(3), (2)(3) and (2)3"""
     new_tokens = []
     for i in range(len(tokens)):
