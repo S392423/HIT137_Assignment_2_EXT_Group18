@@ -81,7 +81,80 @@ def _tokenize(expression):
     tokens.append("END")
     print(tokens)
     return(tokens)
-    
+
+def _is_valid_number(text):
+    """Check for digits, optionally followed by a single . and more digits"""
+    parts = text.split(".")
+    return len(parts) <= 2 and "" not in parts #"3." splits into "3" and ""
+
+def _add_implicit_multiplication(tokens):
+    """Return a new token list with the hidden * added: 2(3), (2)(3) and (2)3"""
+    new_tokens = []
+    for i in range(len(tokens)):
+        if i > 0:
+            after_number = tokens[i-1][0] == "NUM"
+            after_bracket = tokens[i-1] == "RPAREN"
+            if tokens[i] == "LPAREN" and (after_number or after_bracket):
+                new_tokens.append(("OP", "*"))
+            elif tokens[i][0] == "NUM" and after_bracket: #2 3 stays invalid
+                new_tokens.append(("OP", "*"))
+        new_tokens.append(tokens[i])
+    return new_tokens
+
+def _format_number(number):
+    """Return a number as text: 8.0 becomes 8, otherwise round to 4 decimal places"""
+    number = round(number, 4)
+    if number.is_integer():
+        return str(int(number))
+    return str(number)
+
+def _format_tokens(tokens):
+    """Return the tokens as text: [NUM:3] [OP:+] [NUM:5] [END]"""
+    parts = []
+    for token in tokens:
+        if token == "LPAREN":
+            parts.append("[LPAREN:(]")
+        elif token == "RPAREN":
+            parts.append("[RPAREN:)]")
+        elif token == "END":
+            parts.append("[END]")
+        else:
+            parts.append("[" + token[0] + ":" + token[1] + "]")
+    return " ".join(parts)
+
+def _format_block(answer):
+    """Return the four output lines for one expression"""
+    result = answer["result"]
+    if result != "ERROR":
+        result = _format_number(result)
+    return (
+        "Input: " + answer["input"] + "\n"
+        "Tree: " + answer["tree"] + "\n"
+        "Tokens: " + answer["tokens"] + "\n"
+        "Result: " + result + "\n"
+    )
+
+def _calculate(operator, left, right):
+    """Work out / % or ^. Returns NO_ANSWER if it cannot be done.
+
+    Returning NO_ANSWER instead of stopping lets the parser finish the tree.
+    """
+    #nan is the only value not equal to itself, so this finds an earlier NO_ANSWER
+    if left != left or right != right:
+        return NO_ANSWER
+    try:
+        if operator == "/":
+            return left / right
+        elif operator == "%":
+            return left % right
+        else:
+            power = left ** right
+            if isinstance(power, complex): #no real answer, e.g. (-8) ^ 0.5
+                return NO_ANSWER
+            return power
+    except (ZeroDivisionError, OverflowError, ValueError):
+        return NO_ANSWER
+  
 def _parseE(tokens, node):
     print("Entering parse E. Tokens are the following.")
     print(tokens)
