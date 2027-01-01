@@ -160,42 +160,43 @@ def _parseE(tokens, node):
     print(tokens)
     print("Node at beginning of parseE is: ")
     print(node)
-    tokens, node = _parseT(tokens, node)
+    tokens, node, tree = _parseT(tokens, node)
     print("tokens in parse E after parse T is ")
     print(tokens)
-    tokens, node = _parseEstar(tokens, node)
-    return node
+    tokens, node, tree = _parseEstar(tokens, node, tree)
+    if tokens != [] and tokens != ["END"]: #tokens left over, e.g. 2 3 or 3)
+        tree = "ERROR"
+    return node, tree
 
 def _parseEstar(tokens, node):
     print("entering parse E star")
     try: 
         if tokens[0][1] == '+':
             tokens = tokens[1:]
-            tokens, number = _parseT(tokens, node)
+            tokens, number, right = _parseT(tokens, node)
+            tree = "(+ " + tree + " " + right + ")"
             node += number
-            print("E star returning number " + str(number))
-            tokens, node = _parseEstar(tokens, node)
-            return tokens, node
+            tokens, node, tree = _parseEstar(tokens, node, tree)
+            return tokens, node, tree
         elif tokens[0][1] == '-':
             tokens = tokens[1:]
-            tokens, number = _parseT(tokens, node)
+            tokens, number, right = _parseT(tokens, node)
+            tree = "(- " + tree + " " + right + ")"
             node -= number
-            print("E star returning number " + str(number))
-            tokens, node = _parseEstar(tokens, node)
-            return tokens, node
+            tokens, node, tree = _parseEstar(tokens, node, tree)
+            return tokens, node, tree
         else:
-            return tokens, node
+            return tokens, node, tree
     except:
-            print("E star returned nothing because end of line")
-            return tokens, node    
+            return tokens, node, tree    
 
 def _parseT(tokens: list, node: float):
     print("entering parse T")
-    tokens, node = _parseN(tokens, node)
+    tokens, node, tree = _parseN(tokens, node)
     print("tokens in parse T after parse N is ")
     print(tokens)
-    tokens, node = _parseTstar(tokens, node)
-    return tokens, node
+    tokens, node, tree = _parseTstar(tokens, node, tree)
+    return tokens, node, tree
 
 def _parseTstar(tokens, node):
     print("entering parse T star")
@@ -203,94 +204,91 @@ def _parseTstar(tokens, node):
         if tokens[0][1] == "*":
             ops = tokens[0][0]
             tokens = tokens[1:]
-            tokens, number = _parseN(tokens, node)
+            tokens, number, right = _parseN(tokens, node)
+            tree = "(* " + tree + " " + right + ")"
             node = node*number
-            tokens, node = _parseTstar(tokens, node)
-            return tokens, node
+            tokens, node, tree = _parseTstar(tokens, node, tree)
+            return tokens, node, tree
         elif tokens[0][1] == "/":
             ops = tokens[0][0]
             tokens = tokens[1:]
-            tokens, number = _parseN(tokens, node)
-            node = node/number
-            tokens, node = _parseTstar(tokens, node)
-            return tokens, node
+            tokens, number, right = _parseN(tokens, node)
+            tree = "(/ " + tree + " " + right + ")"
+            node = _calculate("/", node, number)
+            tokens, node, tree = _parseTstar(tokens, node, tree)
+            return tokens, node, tree
         elif tokens[0][1] == "%":
             ops = tokens[0][0]
             tokens = tokens[1:]
-            tokens, number = _parseN(tokens, node)
-            node = node%number
-            tokens, node = _parseTstar(tokens, node)
-            return tokens, node
+            tokens, number, right = _parseN(tokens, node)
+            tree = "(% " + tree + " " + right + ")"
+            node = _calculate("%", node, number)
+            tokens, node, tree = _parseTstar(tokens, node, tree)
+            return tokens, node, tree
         else:
             print("T star returned nothing")
-            return tokens, node
-    except Exception as e:
-        print(e)
+            return tokens, node, tree
+    except Exception:
         print("T star returned nothing because end of line")
-        return tokens, node
+        return tokens, node, tree
 
 def _parseN(tokens, node):
-    print("entering parse N")
     unary_neg_multiplier = 1
+    neg_count = 0
     try:
         if tokens[0][1] == "-":
             while tokens[0][1] == "-":
                 tokens = tokens[1:]
                 unary_neg_multiplier = -unary_neg_multiplier
-            tokens, number = _parseF(tokens, node)
+                neg_count += 1
+            tokens, number, tree = _parseP(tokens, node)
+            tree = "(neg " * neg_count + tree + ")" * neg_count #--5 becomes (neg (neg 5))
             node = number*unary_neg_multiplier
-            print("We found one or multiple unary - sign. Node is: "+ str(node))
-            return tokens, node
+            return tokens, node, tree
         else:
-            print("N returned nothing")
-            tokens, node = _parseF(tokens, node)
-            return tokens, node
-    except Exception as e:
-        print(e)
-        print("N returned nothing because end of line")
-        return tokens, node
+            tokens, node, tree = _parseP(tokens, node)
+            return tokens, node, tree
+    except Exception:
+        return tokens, node, "ERROR" #a number or ( was expected here
 
-def _parseF(tokens, node):
-    print("entering parse F")
-    print("current token is: "+ tokens[0][0])
-    
+def _parseP(tokens, node):
+    tokens, node, tree = _parseF(tokens, node)
+    if tokens != [] and tokens[0][1] == "^":
+        #going back to N allows 2^-1 and makes 2^3^2 mean 2^(3^2)
+        tokens, number, right = _parseN(tokens[1:], node)
+        tree = "(^ " + tree + " " + right + ")"
+        node = _calculate("^", node, number)
+    return tokens, node, tree
+
+def _parseF(tokens, node):   
     if tokens[0] == "LPAREN":
         sub_tokens = []
-        try:
-            tokens.pop(0) #remove LPAREN
-            max_loop_number = len(tokens)
-            parenthesis_counter = 0
-            for j in range(max_loop_number):
-                if tokens[0] != "RPAREN":
-                    if tokens[0] == 'LPAREN':
-                        parenthesis_counter += 1
-                    sub_tokens.append(tokens[0]) #append token and remove from tokens list
-                    tokens.pop(0)
-                    print("Building paranthesis. Residual token sequence is:")
-                    print(tokens)
-                elif tokens[0] == "RPAREN" and parenthesis_counter > 0:
-                    sub_tokens.append(tokens[0]) #append token and remove from tokens list
-                    tokens.pop(0)
-                    parenthesis_counter -= 1
-                    print("Building paranthesis. Residual token sequence is:")
-                    print(tokens)
-                elif tokens[0] == "RPAREN" and parenthesis_counter == 0:
-                    break           
-        except Exception as e: #this is if there is no ) in the term
-             print("Error 3")
-
+        tokens.pop(0) #remove LPAREN
+        max_loop_number = len(tokens)
+        parenthesis_counter = 0
+        for j in range(max_loop_number):
+            if tokens[0] != "RPAREN":
+                if tokens[0] == 'LPAREN':
+                    parenthesis_counter += 1
+                sub_tokens.append(tokens[0]) #append token and remove from tokens list
+                tokens.pop(0)
+            elif tokens[0] == "RPAREN" and parenthesis_counter > 0:
+                sub_tokens.append(tokens[0]) #append token and remove from tokens list
+                tokens.pop(0)
+                parenthesis_counter -= 1
+            elif tokens[0] == "RPAREN" and parenthesis_counter == 0:
+                break           
         number = 0
-        print("Paranthesis detected. Token sequence within parenthesis is: ")
-        print(sub_tokens)
-        print("Residual tokens are: ")
-        print(tokens)
-        number = _parseE(sub_tokens, number)
-        return tokens[1:], number
+        number, tree = _parseE(sub_tokens, number)
+        if tokens == []: #the closing ) was never found
+            tree = "ERROR"
+        return tokens[1:], number, tree
     elif tokens[0][0] == "NUM":
-        print("Number in parse F is " + tokens[0][1])
-        return tokens[1:], float(tokens[0][1])
+        number = float(tokens[0][1])
+        return tokens[1:], number, _format_number(number)
     else:
-        print("Error 2")
+        raise ValueError("Expected a number or (") #caught in _parseN
         
-input_file_path = Path(__file__).parent / "sample_input.txt"
-evaluate_file(input_file_path)
+if __name__ == "__main__":
+    input_file_path = Path(__file__).parent / "sample_input.txt"
+    evaluate_file(str(input_file_path))
