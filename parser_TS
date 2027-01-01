@@ -1,5 +1,7 @@
 from pathlib import Path
 
+NO_ANSWER = float("nan") #"not a number", used for things like 1 / 0
+
 def evaluate_file(input_path: str) -> list[dict]:
     """ 
     This is an evaluater
@@ -16,19 +18,37 @@ def evaluate_file(input_path: str) -> list[dict]:
     Returns:
         list: list containing dictionary elements
     """
+    answers = []
     with open(input_path, "r") as input:
         for line in input:
-            line = "-3*(-5-5+-5)"
-            print(line)
-            tokens = _tokenize(line)
-            node = 0
-            result = _parseE(tokens, node)
-            print("The result is " + str(result))
+            line = line.rstrip("\n")
+            if line.strip() != "": #a blank line has no expression
+                answers.append(_evaluate_line(line))
 
-    with open("output.txt", "w") as output:
-        output.write("")
+    output_path = Path(input_path).parent / "output.txt"
+    with open(output_path, "w") as output:
+        blocks = [_format_block(answer) for answer in answers]
+        output.write("\n".join(blocks)) #blank line between blocks
 
- 
+    return answers
+
+def _evaluate_line(line):
+    """Return the input, tree, tokens and result of one expression as a dictionary"""
+    answer = {"input": line, "tree": "ERROR", "tokens": "ERROR", "result": "ERROR"}
+
+    tokens = _tokenize(line)
+    if "ERROR" in tokens: #invalid character or number, so nothing can be parsed
+        return answer
+    answer["tokens"] = _format_tokens(tokens)
+
+    result, tree = _parseE(_add_implicit_multiplication(tokens), 0)
+    if "ERROR" in tree: #one bad part makes the whole tree an error
+        return answer
+    answer["tree"] = tree
+
+    if abs(result) < float("inf"): #False for NO_ANSWER and for numbers that are too big
+        answer["result"] = result
+    return answer
 
 def _tokenize(expression):
     """Return a list of (type, value) tokens from an arithmetic expression"""
@@ -49,16 +69,19 @@ def _tokenize(expression):
             tokens.append(('LPAREN'))
         elif expression[i] in ")":
             tokens.append(('RPAREN'))
-        elif expression[i] in "\n":
-            tokens.append("END")
         elif expression[i] == " ":
             pass
         else:
             tokens.append("ERROR")
-    
+    #replace badly written numbers, such as 3. or .5 or 1.2.3
+    for i in range(len(tokens)):
+        if tokens[i][0] == "NUM" and not _is_valid_number(tokens[i][1]):
+            tokens[i] = "ERROR"
+
+    tokens.append("END")
     print(tokens)
     return(tokens)
-
+    
 def _parseE(tokens, node):
     print("Entering parse E. Tokens are the following.")
     print(tokens)
