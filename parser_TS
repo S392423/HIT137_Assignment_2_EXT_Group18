@@ -168,7 +168,7 @@ def _parseE(tokens, node):
         tree = "ERROR"
     return node, tree
 
-def _parseEstar(tokens, node):
+def _parseEstar(tokens, node, tree):
     print("entering parse E star")
     try: 
         if tokens[0][1] == '+':
@@ -198,7 +198,7 @@ def _parseT(tokens: list, node: float):
     tokens, node, tree = _parseTstar(tokens, node, tree)
     return tokens, node, tree
 
-def _parseTstar(tokens, node):
+def _parseTstar(tokens, node, tree):
     print("entering parse T star")
     try:
         if tokens[0][1] == "*":
