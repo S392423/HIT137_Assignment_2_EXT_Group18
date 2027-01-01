@@ -4,7 +4,7 @@ NO_ANSWER = float("nan") #"not a number", used for things like 1 / 0
 
 def evaluate_file(input_path: str) -> list[dict]:
     """ 
-    This is an evaluater
+    This is an evaluator
 
     E: expression
     T: Term
@@ -19,14 +19,14 @@ def evaluate_file(input_path: str) -> list[dict]:
         list: list containing dictionary elements
     """
     answers = []
-    with open(input_path, "r") as input:
+    with open(input_path, "r", encoding="utf-8") as input:
         for line in input:
             line = line.rstrip("\n")
             if line.strip() != "": #a blank line has no expression
                 answers.append(_evaluate_line(line))
 
     output_path = Path(input_path).parent / "output.txt"
-    with open(output_path, "w") as output:
+    with open(output_path, "w", encoding="utf-8") as output:
         blocks = [_format_block(answer) for answer in answers]
         output.write("\n".join(blocks)) #blank line between blocks
 
@@ -69,7 +69,7 @@ def _tokenize(expression):
             tokens.append(('LPAREN'))
         elif expression[i] in ")":
             tokens.append(('RPAREN'))
-        elif expression[i] == " ":
+        elif expression[i].isspace():
             pass
         else:
             tokens.append("ERROR")
@@ -156,6 +156,7 @@ def _calculate(operator, left, right):
         return NO_ANSWER
   
 def _parseE(tokens, node):
+    # Level 1: + and -. Starts an expression and checks that no tokens are left over
     print("Entering parse E. Tokens are the following.")
     print(tokens)
     print("Node at beginning of parseE is: ")
@@ -169,6 +170,7 @@ def _parseE(tokens, node):
     return node, tree
 
 def _parseEstar(tokens, node, tree):
+    # Level 1 continued: each further + or - (left-associative)
     print("entering parse E star")
     try: 
         if tokens[0][1] == '+':
@@ -191,6 +193,7 @@ def _parseEstar(tokens, node, tree):
             return tokens, node, tree    
 
 def _parseT(tokens: list, node: float):
+    # Level 2: * / % and implicit multiplication. Starts a term
     print("entering parse T")
     tokens, node, tree = _parseN(tokens, node)
     print("tokens in parse T after parse N is ")
@@ -199,10 +202,10 @@ def _parseT(tokens: list, node: float):
     return tokens, node, tree
 
 def _parseTstar(tokens, node, tree):
+    # Level 2 continued: each further * / or % (left-associative)
     print("entering parse T star")
     try:
         if tokens[0][1] == "*":
-            ops = tokens[0][0]
             tokens = tokens[1:]
             tokens, number, right = _parseN(tokens, node)
             tree = "(* " + tree + " " + right + ")"
@@ -210,7 +213,6 @@ def _parseTstar(tokens, node, tree):
             tokens, node, tree = _parseTstar(tokens, node, tree)
             return tokens, node, tree
         elif tokens[0][1] == "/":
-            ops = tokens[0][0]
             tokens = tokens[1:]
             tokens, number, right = _parseN(tokens, node)
             tree = "(/ " + tree + " " + right + ")"
@@ -218,7 +220,6 @@ def _parseTstar(tokens, node, tree):
             tokens, node, tree = _parseTstar(tokens, node, tree)
             return tokens, node, tree
         elif tokens[0][1] == "%":
-            ops = tokens[0][0]
             tokens = tokens[1:]
             tokens, number, right = _parseN(tokens, node)
             tree = "(% " + tree + " " + right + ")"
@@ -233,6 +234,7 @@ def _parseTstar(tokens, node, tree):
         return tokens, node, tree
 
 def _parseN(tokens, node):
+    # Level 3: unary minus (prefix), including repeated ones such as --5
     unary_neg_multiplier = 1
     neg_count = 0
     try:
@@ -252,6 +254,7 @@ def _parseN(tokens, node):
         return tokens, node, "ERROR" #a number or ( was expected here
 
 def _parseP(tokens, node):
+    # Level 4: ^ (right-associative)
     tokens, node, tree = _parseF(tokens, node)
     if tokens != [] and tokens[0][1] == "^":
         #going back to N allows 2^-1 and makes 2^3^2 mean 2^(3^2)
@@ -260,7 +263,8 @@ def _parseP(tokens, node):
         node = _calculate("^", node, number)
     return tokens, node, tree
 
-def _parseF(tokens, node):   
+def _parseF(tokens, node):
+    # Smallest parts: a number, or an expression in parentheses (goes back to _parseE)   
     if tokens[0] == "LPAREN":
         sub_tokens = []
         tokens.pop(0) #remove LPAREN
