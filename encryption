@@ -21,7 +21,7 @@ def encrypt_text (text, shift1, shift2):
             char_position = ord(char) - ord("a")
       
             if char_position < 14:
-                new_position = (char_position + shift1 * shift2) % 26 # keeps result within 0-25 allowing wrap around of alphabet
+                new_position = (char_position + (shift1 * shift2)) % 26 # keeps result within 0-25 allowing wrap around of alphabet
             else:
                 new_position = (char_position - (shift1 + shift2)) % 26
   
@@ -34,13 +34,13 @@ def encrypt_text (text, shift1, shift2):
             if char_position <13:
                 new_position = (char_position - shift1) % 26
             else:
-                new_position = (char_position + shift2 ** 2) % 26
+                new_position = (char_position + (shift2 ** 2)) % 26
 
             encrypted_text += chr(new_position + ord("A"))
       
         elif char in "0123456789":
             digit_position = int(char)
-            new_position = (digit_position + shift1 - shift2) % 10
+            new_position = (digit_position + (shift1 - shift2)) % 10
             encrypted_text += str(new_position)
 
         else:
